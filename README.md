@@ -1,0 +1,66 @@
+# devicebasedauth.org Actions
+
+GitHub Actions for [devicebasedauth.org](https://devicebasedauth.org) (DBA). Pin them by commit
+SHA, not by tag.
+
+## `setup-dba`
+
+Gets the job a short-lived DBA **workload credential** with no stored secret. The job's own GitHub
+OIDC token is exchanged under a **trust policy** that the account owner created. The policy
+matches the repository by id, and optionally the ref, workflow and environment. The credential is
+bound to a key made in the runner, which never leaves it and is deleted with the job. Later steps
+use `dba` as on any device.
+
+```yaml
+permissions:
+  id-token: write   # lets the job ask GitHub for its OIDC token
+  contents: read
+
+steps:
+  - uses: curtcox/dba-actions/setup-dba@<commit sha>
+    with:
+      policy: wtp_0123456789ABCDEF
+  - run: dba curl -sS -X POST --data-binary @dist/site.tar https://hashbin.org/api/content
+  - run: dba token --aud cronly.org   # a 10-minute bearer token for plain curl
+```
+
+The bearer form needs a policy created with `bearer_allowed: true`. Use it for a step that can't
+run `dba`: it gives a five-minute token for one site, and no key or credential is kept.
+
+```yaml
+  - id: dba
+    uses: curtcox/dba-actions/setup-dba@<commit sha>
+    with:
+      policy: wtp_0123456789ABCDEF
+      bearer: true
+      audience: subetha.us
+  - run: curl -sS -H "Authorization: Bearer ${{ steps.dba.outputs.token }}" https://subetha.us/v1/...
+```
+
+| Input | Default | |
+|-------|---------|---|
+| `policy` | (required) | The trust policy id (`wtp_…`), from the dashboard or `GET /api/v1/workload/trust-policies`. |
+| `origin` | `https://devicebasedauth.org` | The DBA server. |
+| `lifetime` | the policy's | Seconds, 300–3600, at most the policy's. |
+| `bearer` | `false` | `true` for the bearer form. |
+| `audience` | | With `bearer`, the site (needed when the policy names several). |
+| `dba-ref` | pinned per release | The DBA commit the `dba` CLI is installed from. |
+
+Outputs: `cid` (the credential id), `expires-at` (Unix seconds) and `token` (bearer form only,
+masked in logs). Each run writes a job summary saying what was issued and what it cost. The policy
+owner's DBA balance pays, at the `workload_exchange` price.
+
+What the exchange refuses: other repositories (matched by id, so a renamed or transferred
+repository never matches), refs or workflows the policy does not list, pull requests from forks
+(unless the policy allows them read-only), a token used twice, a deleted policy and an empty
+balance. Deleting the policy ends its bearer tokens. A workload credential ends at its expiry and
+is never renewed.
+
+Until `@devicebasedauth/cli` is published to npm, `setup-dba` installs the CLI from the pinned
+`dba-ref` commit of [curtcox/device-based-auth](https://github.com/curtcox/device-based-auth). The
+CLI has no dependencies other than the zero-dependency verifier. The design is in that repository
+at `todo/github_integration.md` §7 and `todo/vendor_integrations.md` (VX5).
+
+## License
+
+MIT

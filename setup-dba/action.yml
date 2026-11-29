@@ -1,0 +1,65 @@
+name: Set up devicebasedauth.org
+description: >-
+  Exchange this job's GitHub OIDC token for a short-lived devicebasedauth.org workload credential
+  under a trust policy, with a key made in the runner. No stored secret.
+author: devicebasedauth.org
+branding:
+  icon: lock
+  color: blue
+
+inputs:
+  policy:
+    description: The trust policy id (wtp_…) the account owner created for this repository.
+    required: true
+  origin:
+    description: The devicebasedauth.org server.
+    default: https://devicebasedauth.org
+  lifetime:
+    description: Credential lifetime in seconds (300–3600; at most the policy's).
+    default: ''
+  bearer:
+    description: >-
+      "true" for the bearer form instead: a five-minute token for one site in the `token` output,
+      no key and no credential saved. The policy must allow it (bearer_allowed).
+    default: 'false'
+  audience:
+    description: With bearer, the site the token is for (needed when the policy names several).
+    default: ''
+  dba-ref:
+    description: The devicebasedauth.org commit the dba CLI is installed from (pinned per release of this action).
+    default: 342b0f5c5feff68346a7e1db7dc9f5d2dbf60652
+
+outputs:
+  cid:
+    description: The workload credential's id (empty in bearer form).
+    value: ${{ steps.exchange.outputs.cid }}
+  expires-at:
+    description: When the credential or token expires (Unix seconds).
+    value: ${{ steps.exchange.outputs.expires_at }}
+  token:
+    description: The bearer token (bearer form only; masked in logs).
+    value: ${{ steps.exchange.outputs.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 22
+
+    - name: Install the dba CLI
+      shell: bash
+      env:
+        DBA_REF: ${{ inputs.dba-ref }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+
+    - name: Exchange the job's OIDC token
+      id: exchange
+      shell: bash
+      env:
+        DBA_ORIGIN: ${{ inputs.origin }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_LIFETIME: ${{ inputs.lifetime }}
+        INPUT_BEARER: ${{ inputs.bearer }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+      run: bash "$GITHUB_ACTION_PATH/exchange.sh"
