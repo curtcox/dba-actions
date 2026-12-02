@@ -61,6 +61,43 @@ Until `@devicebasedauth/cli` is published to npm, `setup-dba` installs the CLI f
 CLI has no dependencies other than the zero-dependency verifier. The design is in that repository
 at `todo/github_integration.md` §7 and `todo/vendor_integrations.md` (VX5).
 
+## `hashbin-publish`
+
+Publishes a file to [HashBin](https://hashbin.org) with the workload credential from `setup-dba`,
+then attaches devicebasedauth.org's signed **provenance statement** that this run made it. DBA
+takes the source (repository and its id, commit, ref, workflow and run id) from the credential's
+verified GitHub claims, never from the job; HashBin checks the statement against the stored bytes
+and shows it on the content page ("Built by GitHub Actions in sample-org/site at a94a8fe").
+
+```yaml
+permissions:
+  id-token: write
+  contents: read
+
+steps:
+  - uses: curtcox/dba-actions/setup-dba@<commit sha>
+    with:
+      policy: wtp_0123456789ABCDEF   # with hashbin.org among its audiences and hashbin:content:write
+  - id: publish
+    uses: curtcox/dba-actions/hashbin-publish@<commit sha>
+    with:
+      path: dist/report.html
+      content-type: text/html
+  - run: echo "Published at ${{ steps.publish.outputs.url }}"
+```
+
+| Input | Default | |
+|-------|---------|---|
+| `path` | (required) | The file. |
+| `content-type` | `application/octet-stream` | Its media type. |
+| `retention-months` | `1` | Prepaid retention, 1–120. |
+| `provenance` | `true` | `false` to publish without a statement. Files of 64 bytes or less are held in their id and get none. |
+| `hashbin-origin`, `dba-origin` | production | The servers. |
+
+Outputs: `cid`, `url` and `provenance` (the statement's `prv_…` id, or empty). Costs: HashBin's
+retention price and 1 cent for the statement from the HashBin account the policy owner linked, and
+DBA's `provenance_sign` from the policy owner's DBA balance.
+
 ## License
 
 MIT

@@ -1,0 +1,57 @@
+name: Publish to HashBin with provenance
+description: >-
+  Publish a file to hashbin.org with this job's devicebasedauth.org workload credential (run
+  setup-dba first), then attach devicebasedauth.org's signed statement that this GitHub Actions
+  run made it. No stored secret.
+author: devicebasedauth.org
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  path:
+    description: The file to publish.
+    required: true
+  content-type:
+    description: Its media type.
+    default: application/octet-stream
+  retention-months:
+    description: Prepaid retention, 1–120 whole months.
+    default: '1'
+  provenance:
+    description: >-
+      "true" to attach a github.actions provenance statement (devicebasedauth.org provenance_sign
+      plus HashBin's 1 cent). The trust policy must name hashbin.org among its audiences.
+    default: 'true'
+  hashbin-origin:
+    description: The HashBin server.
+    default: https://hashbin.org
+  dba-origin:
+    description: The devicebasedauth.org server.
+    default: https://devicebasedauth.org
+
+outputs:
+  cid:
+    description: The content id.
+    value: ${{ steps.publish.outputs.cid }}
+  url:
+    description: The content's address.
+    value: ${{ steps.publish.outputs.url }}
+  provenance:
+    description: The attached statement's id (prv_…), empty when none was attached.
+    value: ${{ steps.publish.outputs.provenance }}
+
+runs:
+  using: composite
+  steps:
+    - name: Publish
+      id: publish
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_CONTENT_TYPE: ${{ inputs.content-type }}
+        INPUT_RETENTION: ${{ inputs.retention-months }}
+        INPUT_PROVENANCE: ${{ inputs.provenance }}
+        HASHBIN_ORIGIN: ${{ inputs.hashbin-origin }}
+        DBA_ORIGIN: ${{ inputs.dba-origin }}
+      run: bash "$GITHUB_ACTION_PATH/publish.sh"
