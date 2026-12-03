@@ -1,0 +1,22 @@
+{
+  "id": "dba",
+  "version": "0.1.0",
+  "name": "devicebasedauth.org CLI",
+  "description": "Installs the dba CLI. Enroll the codespace or container as a short-lived device with `dba enroll`; its key stays in a 0600 file inside the container.",
+  "documentationURL": "https://devicebasedauth.org/docs/github.html#codespaces",
+  "licenseURL": "https://github.com/curtcox/dba-actions/blob/main/LICENSE",
+  "options": {
+    "dbaRef": {
+      "type": "string",
+      "default": "342b0f5c5feff68346a7e1db7dc9f5d2dbf60652",
+      "description": "The devicebasedauth.org commit (full SHA) the CLI is installed from."
+    }
+  },
+  "containerEnv": {
+    "DBA_KEY_STORE": "file"
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/node",
+    "ghcr.io/devcontainers/features/git"
+  ]
+}

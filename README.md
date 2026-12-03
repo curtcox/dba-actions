@@ -98,6 +98,36 @@ Outputs: `cid`, `url` and `provenance` (the statement's `prv_…` id, or empty).
 retention price and 1 cent for the statement from the HashBin account the policy owner linked, and
 DBA's `provenance_sign` from the policy owner's DBA balance.
 
+## Dev container feature `dba`
+
+`features/src/dba` installs the `dba` CLI in a dev container or codespace. Codespaces have no OIDC
+token for devicebasedauth.org, so the codespace is enrolled as a short-lived **device**: the owner
+approves a link, the key stays in a 0600 file inside the container (`DBA_KEY_STORE=file`), and
+`dba revoke` (or the dashboard) ends it before the codespace is deleted.
+
+```jsonc
+// .devcontainer/devcontainer.json
+{
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/curtcox/dba-actions/dba:0": {}
+  }
+}
+```
+
+```bash
+dba enroll --aud hashbin.org --action hashbin:content:read --name "codespace $CODESPACE_NAME" --lifetime 86400
+```
+
+| Option | Default | |
+|--------|---------|---|
+| `dbaRef` | pinned per release | The DBA commit the CLI is installed from (full SHA). |
+
+Until the feature is published to GHCR (`devcontainer features publish features/src --namespace
+curtcox/dba-actions`), reference it from a checkout as a local feature (`"./dba": {}` with the
+folder copied into `.devcontainer/`).
+
 ## License
 
 MIT
