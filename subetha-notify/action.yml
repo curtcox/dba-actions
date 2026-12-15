@@ -1,0 +1,69 @@
+name: Notify through SubEtha
+description: >-
+  Publish a notification to a subetha.us topic with this job's devicebasedauth.org workload
+  credential (run setup-dba first). No stored secret: the trust policy's grant for subetha.us
+  (subetha:publish on the topic) decides where it may publish.
+author: devicebasedauth.org
+branding:
+  icon: bell
+  color: blue
+
+inputs:
+  topic:
+    description: The topic, such as @me/builds (@me is the linked account's handle) or @alice/deploys.
+    required: true
+  message:
+    description: The message text (up to 4 KiB).
+    required: true
+  title:
+    description: A title.
+    default: ''
+  priority:
+    description: 1–5, or min, low, default, high, max.
+    default: ''
+  tags:
+    description: Comma-separated tags (ntfy clients show emoji for some, such as warning).
+    default: ''
+  click:
+    description: An https URL opened when the notification is tapped. Defaults to this workflow run.
+    default: ''
+  markdown:
+    description: '"true" when the message is Markdown.'
+    default: 'false'
+  idempotency-key:
+    description: >-
+      Makes a re-run of this step safe. Defaults to the workflow run, attempt, job and topic.
+    default: ''
+  dry-run:
+    description: '"true" to plan and price only; nothing is delivered.'
+    default: 'false'
+  subetha-origin:
+    description: The SubEtha server.
+    default: https://subetha.us
+
+outputs:
+  message-id:
+    description: The published message's id (empty for a dry run).
+    value: ${{ steps.notify.outputs.message-id }}
+  microdollars:
+    description: What the publish cost, or its quoted price for a dry run, in micro-dollars.
+    value: ${{ steps.notify.outputs.microdollars }}
+
+runs:
+  using: composite
+  steps:
+    - name: Notify
+      id: notify
+      shell: bash
+      env:
+        INPUT_TOPIC: ${{ inputs.topic }}
+        INPUT_MESSAGE: ${{ inputs.message }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_PRIORITY: ${{ inputs.priority }}
+        INPUT_TAGS: ${{ inputs.tags }}
+        INPUT_CLICK: ${{ inputs.click }}
+        INPUT_MARKDOWN: ${{ inputs.markdown }}
+        INPUT_IDEMPOTENCY_KEY: ${{ inputs.idempotency-key }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        SUBETHA_ORIGIN: ${{ inputs.subetha-origin }}
+      run: bash "$GITHUB_ACTION_PATH/notify.sh"

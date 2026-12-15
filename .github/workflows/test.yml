@@ -10,11 +10,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: shellcheck
-        run: shellcheck setup-dba/*.sh hashbin-publish/*.sh features/src/dba/*.sh test/*.sh
+        run: shellcheck setup-dba/*.sh hashbin-publish/*.sh cronly-job/*.sh subetha-notify/*.sh features/src/dba/*.sh test/*.sh
       - name: exchange.sh against a stub dba
         run: bash test/exchange.test.sh
       - name: publish.sh against a stub dba
         run: bash test/publish.test.sh
+      - name: cronly.sh against a stub dba
+        run: bash test/cronly.test.sh
+      - name: notify.sh against a stub dba
+        run: bash test/notify.test.sh
       - name: dev container feature against a local repository
         run: bash test/feature.test.sh
       # The install step for real: the pinned dba-ref checks out and runs.

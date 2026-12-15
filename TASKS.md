@@ -18,3 +18,5 @@ README.md. The work was planned in device-based-auth (B12, B17).
 - [ ] Publish the dev container feature to GHCR (`devcontainer features publish features/src --namespace curtcox/dba-actions`), and update README.md ^ghcr-feature needs:ops who:curt
 - [ ] Install the CLI from npm instead of the pinned `dba-ref` commit, once it is published ^cli-from-npm
   - [ ] `@devicebasedauth/cli` published to npm (DBA `^L14`) ^dba-npm who:dba #external
+- [x] `cronly-job` and `subetha-notify`: run or save a cronly job and publish to a SubEtha topic with the workload credential (DBA B12 GH9) ^cronly-subetha-actions done:2026-12-14
+  cronly-job/ and subetha-notify/ with stub-dba tests (test/cronly.test.sh, test/notify.test.sh) in CI; README documents both

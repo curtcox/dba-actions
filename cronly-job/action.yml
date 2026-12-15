@@ -1,0 +1,69 @@
+name: Run or save a cronly job
+description: >-
+  Trigger, save, pause or resume a cronly.org job with this job's devicebasedauth.org workload
+  credential (run setup-dba first). No stored secret: the trust policy's grant for cronly.org
+  decides which jobs it may touch.
+author: devicebasedauth.org
+branding:
+  icon: clock
+  color: blue
+
+inputs:
+  job:
+    description: The cronly job's name (1–64 lowercase letters, numbers or hyphens).
+    required: true
+  operation:
+    description: >-
+      run (default: start one run now, needs cronly:run), save (create or update the job, needs
+      cronly:change and a grant for its action), pause or resume (cronly:change).
+    default: run
+  input:
+    description: For run, a JSON object of strings passed as the run's {{input.*}}.
+    default: '{}'
+  action:
+    description: For save, the saved cronly action the job calls.
+    default: ''
+  cron:
+    description: For save, its schedule (five-field cron); empty for a job that only runs when triggered.
+    default: ''
+  idempotency-key:
+    description: >-
+      Makes a re-run of this step safe. Defaults to the workflow run, attempt and job, so a step
+      retried in the same attempt does not run the job twice.
+    default: ''
+  dry-run:
+    description: '"true" to ask cronly for the price only; nothing runs or changes.'
+    default: 'false'
+  cronly-origin:
+    description: The cronly server.
+    default: https://cronly.org
+
+outputs:
+  run-id:
+    description: For run, the run's id (empty for other operations and dry runs).
+    value: ${{ steps.cronly.outputs.run-id }}
+  status:
+    description: For run, the run's status (queued, or duplicate for a repeated key).
+    value: ${{ steps.cronly.outputs.status }}
+  microdollars:
+    description: >-
+      What cronly reserved (run), charged (save, pause, resume) or quoted (dry run), in
+      micro-dollars.
+    value: ${{ steps.cronly.outputs.microdollars }}
+
+runs:
+  using: composite
+  steps:
+    - name: cronly
+      id: cronly
+      shell: bash
+      env:
+        INPUT_JOB: ${{ inputs.job }}
+        INPUT_OPERATION: ${{ inputs.operation }}
+        INPUT_INPUT: ${{ inputs.input }}
+        INPUT_ACTION: ${{ inputs.action }}
+        INPUT_CRON: ${{ inputs.cron }}
+        INPUT_IDEMPOTENCY_KEY: ${{ inputs.idempotency-key }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        CRONLY_ORIGIN: ${{ inputs.cronly-origin }}
+      run: bash "$GITHUB_ACTION_PATH/cronly.sh"

@@ -98,6 +98,73 @@ Outputs: `cid`, `url` and `provenance` (the statement's `prv_…` id, or empty).
 retention price and 1 cent for the statement from the HashBin account the policy owner linked, and
 DBA's `provenance_sign` from the policy owner's DBA balance.
 
+## `cronly-job`
+
+Runs, saves, pauses or resumes a [cronly](https://cronly.org) job with the workload credential from
+`setup-dba`. cronly checks the credential's grant for `cronly.org` (`cronly:run` to run,
+`cronly:change` to save, pause or resume, on `job:<name>`; saving also needs `action:<its action>`)
+and charges the cronly account the policy owner linked.
+
+```yaml
+steps:
+  - uses: curtcox/dba-actions/setup-dba@<commit sha>
+    with:
+      policy: wtp_0123456789ABCDEF   # with cronly.org among its audiences and cronly:run on job:deploy-*
+  - id: cronly
+    uses: curtcox/dba-actions/cronly-job@<commit sha>
+    with:
+      job: deploy-site
+      input: '{"sha":"${{ github.sha }}"}'
+  - run: echo "cronly run ${{ steps.cronly.outputs.run-id }}"
+```
+
+| Input | Default | |
+|-------|---------|---|
+| `job` | (required) | The job's name. |
+| `operation` | `run` | `run`, `save`, `pause` or `resume`. |
+| `input` | `{}` | For `run`, a JSON object of strings: the run's `{{input.*}}`. |
+| `action`, `cron` | | For `save`, the saved action the job calls and its schedule (empty: runs only when triggered). |
+| `idempotency-key` | run, attempt and job | Makes a repeated step safe: cronly runs a job once per key. |
+| `dry-run` | `false` | `true` for cronly's price only. |
+| `cronly-origin` | production | The server. |
+
+Outputs: `run-id` and `status` (for `run`), and `microdollars`: what cronly reserved for the run,
+charged for the change, or quoted.
+
+## `subetha-notify`
+
+Publishes a notification to a [SubEtha](https://subetha.us) topic with the workload credential
+from `setup-dba`. SubEtha checks the credential's `subetha:publish` grant for the topic and charges
+the SubEtha account the policy owner linked; `@me` is that account's handle.
+
+```yaml
+steps:
+  - uses: curtcox/dba-actions/setup-dba@<commit sha>
+    with:
+      policy: wtp_0123456789ABCDEF   # with subetha.us among its audiences and subetha:publish on @me/builds
+  - if: failure()
+    uses: curtcox/dba-actions/subetha-notify@<commit sha>
+    with:
+      topic: '@me/builds'
+      title: ${{ github.repository }}
+      message: Build ${{ github.run_number }} failed on ${{ github.ref_name }}
+      priority: high
+      tags: warning
+```
+
+| Input | Default | |
+|-------|---------|---|
+| `topic` | (required) | `@me/<name>` or `@handle/<name>`. |
+| `message` | (required) | Up to 4 KiB. |
+| `title`, `priority`, `tags` | | Priority `1`–`5` or `min`…`max`; tags comma-separated. |
+| `click` | this workflow run | An `https` URL opened when the notification is tapped. |
+| `markdown` | `false` | `true` when the message is Markdown. |
+| `idempotency-key` | run, attempt, job and topic | Makes a repeated step safe. |
+| `dry-run` | `false` | `true` to plan and price only. |
+| `subetha-origin` | production | The server. |
+
+Outputs: `message-id` and `microdollars` (what the publish cost, or its price for a dry run).
+
 ## Dev container feature `dba`
 
 `features/src/dba` installs the `dba` CLI in a dev container or codespace. Codespaces have no OIDC

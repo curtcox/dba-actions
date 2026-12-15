@@ -2,7 +2,8 @@
 
 GitHub Actions and a dev container feature for [devicebasedauth.org](https://devicebasedauth.org):
 `setup-dba` (a workload credential from the job's GitHub OIDC token), `hashbin-publish` (publish a
-file to HashBin with that credential, with DBA provenance) and `features/src/dba`. README.md
+file to HashBin with that credential, with DBA provenance), `cronly-job` (run, save, pause or resume
+a cronly job), `subetha-notify` (publish to a SubEtha topic) and `features/src/dba`. README.md
 documents each one; the design lives in
 [device-based-auth](https://github.com/curtcox/device-based-auth) (`todo/github_integration.md`,
 `todo/vendor_integrations.md`).
@@ -12,9 +13,11 @@ deployed.
 
 | Command | What it checks |
 |---|---|
-| `shellcheck setup-dba/*.sh hashbin-publish/*.sh features/src/dba/*.sh test/*.sh` | the shell scripts |
+| `shellcheck setup-dba/*.sh hashbin-publish/*.sh cronly-job/*.sh subetha-notify/*.sh features/src/dba/*.sh test/*.sh` | the shell scripts |
 | `bash test/exchange.test.sh` | `exchange.sh` against a stub `dba` |
 | `bash test/publish.test.sh` | `publish.sh` against a stub `dba` |
+| `bash test/cronly.test.sh` | `cronly.sh` against a stub `dba` |
+| `bash test/notify.test.sh` | `notify.sh` against a stub `dba` |
 | `bash test/feature.test.sh` | the dev container feature against a local repository |
 
 ## Work tracking
