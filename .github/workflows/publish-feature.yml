@@ -1,0 +1,67 @@
+name: Publish dev container feature
+on:
+  workflow_dispatch:
+    inputs:
+      verify_public:
+        description: Verify the published feature anonymously without publishing
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && !inputs.verify_public
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: bash test/feature.test.sh
+      - run: npm install --prefix "$RUNNER_TEMP/devcontainer-cli" --ignore-scripts @devcontainers/cli@0.93.0
+      - name: Publish to GHCR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/devcontainer-cli/node_modules/.bin/devcontainer" features publish \
+            features/src --namespace "$GITHUB_REPOSITORY" --oci-auth-hardening
+
+  verify:
+    needs: publish
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.publish.result == 'success' || (inputs.verify_public && needs.publish.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/devcontainer-cli" --ignore-scripts @devcontainers/cli@0.93.0
+      - name: Build and run a fresh container from the published feature
+        env:
+          GITHUB_TOKEN: ${{ !inputs.verify_public && github.token || '' }}
+        run: |
+          version="$(jq -er '.version' features/src/dba/devcontainer-feature.json)"
+          feature="ghcr.io/$GITHUB_REPOSITORY/dba:$version"
+          workspace="$(mktemp -d "$RUNNER_TEMP/feature-smoke.XXXXXX")"
+          mkdir "$workspace/.devcontainer"
+          jq -n --arg feature "$feature" \
+            '{image: "node:22-bookworm", features: {($feature): {}}}' \
+            > "$workspace/.devcontainer/devcontainer.json"
+
+          cli="$RUNNER_TEMP/devcontainer-cli/node_modules/.bin/devcontainer"
+          "$cli" up --workspace-folder "$workspace" --oci-auth-hardening
+          "$cli" exec --workspace-folder "$workspace" sh -ec 'test "$DBA_KEY_STORE" = file; dba --help'
+          echo "Verified $feature"
