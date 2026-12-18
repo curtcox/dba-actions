@@ -178,7 +178,7 @@ approves a link, the key stays in a 0600 file inside the container (`DBA_KEY_STO
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "features": {
     "ghcr.io/devcontainers/features/node:1": { "version": "22" },
-    "ghcr.io/curtcox/dba-actions/dba:0": {}
+    "ghcr.io/curtcox/dba-actions/dba:0.1.0": {}
   }
 }
 ```
@@ -191,9 +191,10 @@ dba enroll --aud hashbin.org --action hashbin:content:read --name "codespace $CO
 |--------|---------|---|
 | `dbaRef` | pinned per release | The DBA commit the CLI is installed from (full SHA). |
 
-Until the feature is published to GHCR (`devcontainer features publish features/src --namespace
-curtcox/dba-actions`), reference it from a checkout as a local feature (`"./dba": {}` with the
-folder copied into `.devcontainer/`).
+The [feature package](https://github.com/users/curtcox/packages/container/package/dba-actions%2Fdba)
+is public. To publish a new version, update `features/src/dba/devcontainer-feature.json` and
+run [Publish dev container feature](https://github.com/curtcox/dba-actions/actions/workflows/publish-feature.yml)
+on `main`. Select `verify_public` to test a published version without publishing it again.
 
 ## License
 
