@@ -3,6 +3,56 @@
 GitHub Actions for [devicebasedauth.org](https://devicebasedauth.org) (DBA). Pin them by commit
 SHA, not by tag.
 
+## One-time owner setup
+
+Create a workload trust policy from a DBA CLI profile allowed to request trust policy changes.
+Use a CLI build that shows `dba workload policies add` in its help. If your installed CLI lacks
+that command, run `node packages/cli/dba.js` from a current [DBA source checkout](https://github.com/curtcox/device-based-auth).
+
+Save a policy such as this one as `policy.json`. Use your repository's numeric ID and its owner's
+numeric ID as strings. For example, get them with
+`gh api repos/OWNER/REPO --jq '[.id, .owner.id]'`. This policy permits publishing to one SubEtha
+topic from the repository's main branch.
+
+```json
+{
+  "kind": "github",
+  "name": "Publish build alerts",
+  "match": {
+    "repository_id": "123456789",
+    "repository_owner_id": "12345678",
+    "ref": ["refs/heads/main"]
+  },
+  "aud": ["subetha.us"],
+  "grants": [{
+    "actions": ["subetha:publish"],
+    "resources": ["@me/build-alerts"],
+    "limits": { "spend_usd_per_month": 1 }
+  }],
+  "token_lifetime_s": 900
+}
+```
+
+```sh
+dba workload policies add --file policy.json
+dba workload policies list
+```
+
+The owner approves the proposed policy at DBA. Use its `wtp_…` ID as the action's `policy` input.
+The same operations are available through DBA MCP as `add_trust_policy` and
+`list_trust_policies`.
+
+The policy owner's DBA account must also be linked once on each site an action calls:
+
+| Action | Account link |
+|---|---|
+| `cronly-job` | [Cronly terminal setup](https://github.com/curtcox/cronly/blob/main/docs/devicebasedauth.md#set-up-an-account-from-a-terminal) |
+| `hashbin-publish` | [HashBin terminal setup](https://github.com/curtcox/hashbin.org/blob/main/docs/devicebasedauth.md#set-up-an-account-from-the-terminal) |
+| `subetha-notify` | [SubEtha terminal setup](https://subetha.us/docs/devices.html#enrolling-a-device), using `subetha dba link` |
+
+Complete the owner approval at DBA before running the workflow. If a site has yet to deploy
+its terminal path, use its signed-in account link page.
+
 ## `setup-dba`
 
 Gets the job a short-lived DBA **workload credential** with no stored secret. The job's own GitHub
@@ -39,7 +89,7 @@ run `dba`: it gives a five-minute token for one site, and no key or credential i
 
 | Input | Default | |
 |-------|---------|---|
-| `policy` | (required) | The trust policy id (`wtp_…`), from the dashboard or `GET /api/v1/workload/trust-policies`. |
+| `policy` | (required) | The trust policy ID (`wtp_…`) from [owner setup](#one-time-owner-setup) or `dba workload policies list`. |
 | `origin` | `https://devicebasedauth.org` | The DBA server. |
 | `lifetime` | the policy's | Seconds, 300–3600, at most the policy's. |
 | `bearer` | `false` | `true` for the bearer form. |
@@ -56,8 +106,7 @@ repository never matches), refs or workflows the policy does not list, pull requ
 balance. Deleting the policy ends its bearer tokens. A workload credential ends at its expiry and
 is never renewed.
 
-Until `@devicebasedauth/cli` is published to npm, `setup-dba` installs the CLI from the pinned
-`dba-ref` commit of [curtcox/device-based-auth](https://github.com/curtcox/device-based-auth). The
+`setup-dba` installs the CLI from the pinned `dba-ref` commit of [curtcox/device-based-auth](https://github.com/curtcox/device-based-auth). The
 CLI has no dependencies other than the zero-dependency verifier. The design is in that repository
 at `todo/github_integration.md` §7 and `todo/vendor_integrations.md` (VX5).
 
