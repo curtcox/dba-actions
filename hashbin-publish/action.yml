@@ -35,8 +35,14 @@ outputs:
     description: The content id.
     value: ${{ steps.publish.outputs.cid }}
   url:
-    description: The content's address.
+    description: >-
+      The content's page on HashBin (/info/<cid>), for people: it shows the provenance.
     value: ${{ steps.publish.outputs.url }}
+  raw-url:
+    description: >-
+      The address of the bytes themselves, as HashBin gives it (https://256t.us/<cid> in
+      production). Empty if the server gives none.
+    value: ${{ steps.publish.outputs.raw-url }}
   provenance:
     description: The attached statement's id (prv_…), empty when none was attached.
     value: ${{ steps.publish.outputs.provenance }}

@@ -9,7 +9,7 @@ cat > "$work/bin/dba" <<STUB
 printf '%s\n' "\$*" >> "$work/calls"
 url="\${@: -1}"
 case "\$url" in
-  */api/content\?*) [[ -f "$work/refuse" ]] && { echo '{"error":"insufficient_balance"}'; exit 22; }; echo '{"cid":"AAAAAABPcid0001"}' ;;
+  */api/content\?*) [[ -f "$work/refuse" ]] && { echo '{"error":"insufficient_balance"}'; exit 22; }; [[ -f "$work/no-url" ]] && { echo '{"cid":"AAAAAABPcid0001"}'; exit; }; echo '{"cid":"AAAAAABPcid0001","url":"https://256t.us/AAAAAABPcid0001"}' ;;
   */api/v1/provenance) echo '{"statement":"eyJ0.eyJ1.sig","payload":{}}' ;;
   */provenance) echo '{"jti":"prv_0000000000000001","kind":"github.actions"}' ;;
 esac
@@ -28,14 +28,24 @@ grep -q '"site":"hashbin.org"' "$work/calls" || fail "provenance site"
 grep -q 'https://devicebasedauth.org/api/v1/provenance$' "$work/calls" || fail "provenance origin: $(cat "$work/calls")"
 grep -q '{"statement":"eyJ0.eyJ1.sig"} https://hashbin.org/api/content/AAAAAABPcid0001/provenance' "$work/calls" || fail "attach call: $(cat "$work/calls")"
 grep -qx 'cid=AAAAAABPcid0001' "$work/out" || fail "cid output"
-grep -qx 'url=https://hashbin.org/AAAAAABPcid0001' "$work/out" || fail "url output"
+grep -qx 'url=https://hashbin.org/info/AAAAAABPcid0001' "$work/out" || fail "url output: $(cat "$work/out")"
+grep -qx 'raw-url=https://256t.us/AAAAAABPcid0001' "$work/out" || fail "raw-url output: $(cat "$work/out")"
 grep -qx 'provenance=prv_0000000000000001' "$work/out" || fail "provenance output"
 grep -qF "statement \`prv_0000000000000001\`" "$work/summary" || fail "summary: $(cat "$work/summary")"
+grep -q ' at https://hashbin.org/info/AAAAAABPcid0001$' "$work/summary" || fail "summary link: $(cat "$work/summary")"
 
 : > "$work/out"; : > "$work/calls"
 run INPUT_PATH="$work/report.txt" INPUT_PROVENANCE=false > "$work/log" 2>&1 || fail "publish without provenance"
 [[ "$(wc -l < "$work/calls")" -eq 1 ]] || fail "provenance asked for when off"
 grep -qx 'provenance=' "$work/out" || fail "empty provenance output"
+
+# Another HashBin, with a trailing slash and no raw address in its answer: the page is on that server.
+touch "$work/no-url"
+: > "$work/out"
+run INPUT_PATH="$work/report.txt" INPUT_PROVENANCE=false HASHBIN_ORIGIN=http://localhost:8787/ > "$work/log" 2>&1 || fail "publish to another HashBin"
+grep -qx 'url=http://localhost:8787/info/AAAAAABPcid0001' "$work/out" || fail "url output on another HashBin: $(cat "$work/out")"
+grep -qx 'raw-url=' "$work/out" || fail "empty raw-url output: $(cat "$work/out")"
+rm "$work/no-url"
 
 printf 'tiny' > "$work/tiny.txt"; : > "$work/calls"
 run INPUT_PATH="$work/tiny.txt" > "$work/log" 2>&1 || fail "tiny publish"

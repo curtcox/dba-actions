@@ -2,7 +2,7 @@
 # Publish a file to HashBin with the job's workload credential (setup-dba), then ask
 # devicebasedauth.org for a github.actions provenance statement for its SHA-256 (the source comes
 # from the credential's verified GitHub claims; the job names none) and attach it on HashBin.
-# Writes cid, url and provenance outputs and a job summary.
+# Writes cid, url (the content page), raw-url (the bytes) and provenance outputs and a job summary.
 set -euo pipefail
 
 file="${INPUT_PATH:-}"
@@ -17,7 +17,10 @@ field() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const
 
 answer="$(dba curl -sS --fail-with-body -X POST -H "Content-Type: $INPUT_CONTENT_TYPE" --data-binary "@$file" "$hashbin/api/content?retention_months=$INPUT_RETENTION")" || { echo "::error::HashBin refused the upload: $answer"; exit 1; }
 cid="$(field cid <<< "$answer")"
-url="$hashbin/$cid"
+# The content page. HashBin serves no content at /<cid>: that redirects to its home page.
+url="$hashbin/info/$cid"
+# The bytes are on a domain of their own (256t.us in production), which HashBin names in its answer.
+raw_url="$(field url <<< "$answer" 2>/dev/null)" || raw_url=""
 size="$(wc -c < "$file" | tr -d ' ')"
 jti=""; how=""
 
@@ -36,7 +39,7 @@ if [[ "${INPUT_PROVENANCE:-true}" == "true" ]]; then
   fi
 fi
 
-{ echo "cid=$cid"; echo "url=$url"; echo "provenance=$jti"; } >> "$GITHUB_OUTPUT"
+{ echo "cid=$cid"; echo "url=$url"; echo "raw-url=$raw_url"; echo "provenance=$jti"; } >> "$GITHUB_OUTPUT"
 {
   echo "### HashBin"
   echo

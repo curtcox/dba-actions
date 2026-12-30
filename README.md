@@ -143,9 +143,15 @@ steps:
 | `provenance` | `true` | `false` to publish without a statement. Files of 64 bytes or less are held in their id and get none. |
 | `hashbin-origin`, `dba-origin` | production | The servers. |
 
-Outputs: `cid`, `url` and `provenance` (the statement's `prv_…` id, or empty). Costs: HashBin's
-retention price and 1 cent for the statement from the HashBin account the policy owner linked, and
-DBA's `provenance_sign` from the policy owner's DBA balance.
+| Output | |
+|--------|---|
+| `cid` | The content id. |
+| `url` | The content page, `https://hashbin.org/info/<cid>`: what to give people. It shows the provenance. |
+| `raw-url` | The bytes themselves, `https://256t.us/<cid>`: what to give a program. HashBin supplies it, so another server names its own. |
+| `provenance` | The statement's `prv_…` id, or empty. |
+
+Costs: HashBin's retention price and 1 cent for the statement from the HashBin account the policy
+owner linked, and DBA's `provenance_sign` from the policy owner's DBA balance.
 
 ## `cronly-job`
 
